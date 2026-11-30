@@ -235,7 +235,10 @@
 
     <!-- Beginner Action Guide Banner (Simple Mode Only) -->
     <section id="simpleGuideBox" class="p-4 rounded-lg bg-[var(--card)] border border-[var(--primary)] space-y-1.5">
-      <div class="text-xs font-bold text-[var(--primary)]">초보자용 한 줄 매매 계획</div>
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <span class="text-xs font-bold text-[var(--primary)]">초보자용 한 줄 매매 계획 + 🛡️ 방어장치</span>
+        <span id="defenseBadge" class="text-xs font-mono font-semibold text-[var(--success)]">🛡️ 2% 손실제한 안전수량 계산 중</span>
+      </div>
       <p id="simpleGuideText" class="text-sm leading-relaxed font-medium"></p>
     </section>
 
@@ -990,6 +993,19 @@
       const s3 = calcTrade(bHalf, [[P.tp1, q1Half], [P.tp2, Math.max(0, P.q1 - q1Half)]], P.capital);
       const s4 = calcTrade(bFull, [[P.price, totalQty]], P.capital);
       const s5 = calcTrade(bFull, [[P.sl, totalQty]], P.capital);
+
+      const riskPerShare = Math.max(1, (avgPrice || P.buy1) - P.sl);
+      const maxLoss2Pct = Math.round(P.capital * 0.02);
+      const safeQty2Pct = Math.max(0, Math.floor(maxLoss2Pct / riskPerShare));
+      const isFallingKnife = (currentTech.ma5 && currentTech.ma20 && P.price < currentTech.ma5 && currentTech.ma5 < currentTech.ma20);
+      const defEl = document.getElementById("defenseBadge");
+      if (isFallingKnife) {
+        defEl.className = "text-xs font-mono font-semibold text-[var(--error)]";
+        defEl.textContent = `⚠️ 떨어지는 칼날 주의 (역배열) · 🛡️ 2% 안전수량 ${safeQty2Pct}주 (최대손실 ${fmt(maxLoss2Pct)}원)`;
+      } else {
+        defEl.className = "text-xs font-mono font-semibold text-[var(--success)]";
+        defEl.textContent = `🛡️ 엘더 2% 방어: 안전수량 ${safeQty2Pct}주 이하 (손절 시 최대 -${fmt(maxLoss2Pct)}원)`;
+      }
 
       document.getElementById("simpleGuideText").innerHTML =
         `<strong>${P.name}</strong>이(가) <strong>${fmt(P.buy1)}원</strong>까지 내려오면 먼저 <strong>${P.q1}주</strong>를 사고, ` +
