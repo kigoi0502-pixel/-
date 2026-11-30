@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Defense + 4-Guru Watch & prices.json Sync
+      - name: Remote Watchlist (Drive) + Defense + 4-Guru Live Watch
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
@@ -30,14 +30,33 @@ jobs:
           WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "").strip()
           IS_MANUAL = os.environ.get("EVENT_NAME") == "workflow_dispatch"
           KST = timezone(timedelta(hours=9))
-          CAPITAL = 1_000_000  # 100만원 기준 엘더 2% 손실제한 (최대 2만원)
+          WATCHLIST_URL = "https://drive.google.com/uc?export=download&id=1tO1L5O8eXKLRhemfSXH5xxRvSC3FfMrf"
 
-          WATCHLIST = [
-              {"name": "두산에너빌리티", "code": "034020", "holding": False, "eps": 1045,  "bps": 12200, "roe": 5.5,  "opm": 6.6,  "debt": 136, "growth": 35},
-              {"name": "한화오션",       "code": "042660", "holding": False, "eps": 5315,  "bps": 22325, "roe": 23.8, "opm": 12.0, "debt": 155, "growth": 45},
-              {"name": "한미반도체",     "code": "042700", "holding": False, "eps": 5430,  "bps": 17500, "roe": 31.0, "opm": 50.2, "debt": 32,  "growth": 34},
-              {"name": "삼성전자",       "code": "005930", "holding": False, "eps": 31887, "bps": 91063, "roe": 35.2, "opm": 28.0, "debt": 26,  "growth": 44},
-          ]
+          FALLBACK_CONFIG = {
+              "capital": 1_000_000,
+              "watchlist": [
+                  {"name": "두산에너빌리티", "code": "034020", "holding": False, "eps": 1045,  "bps": 12200, "roe": 5.5,  "opm": 6.6,  "debt": 136, "growth": 35},
+                  {"name": "한화오션",       "code": "042660", "holding": False, "eps": 5315,  "bps": 22325, "roe": 23.8, "opm": 12.0, "debt": 155, "growth": 45},
+                  {"name": "한미반도체",     "code": "042700", "holding": False, "eps": 5430,  "bps": 17500, "roe": 31.0, "opm": 50.2, "debt": 32,  "growth": 34},
+                  {"name": "삼성전자",       "code": "005930", "holding": False, "eps": 31887, "bps": 91063, "roe": 35.2, "opm": 28.0, "debt": 26,  "growth": 44},
+              ],
+          }
+
+          def load_remote_config():
+              try:
+                  req = urllib.request.Request(WATCHLIST_URL, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      cfg = json.loads(r.read().decode("utf-8"))
+                  if cfg.get("watchlist"):
+                      print("Loaded remote watchlist:", [x["name"] for x in cfg["watchlist"]])
+                      return cfg
+              except Exception as e:
+                  print("Remote watchlist fallback:", e)
+              return FALLBACK_CONFIG
+
+          CFG = load_remote_config()
+          CAPITAL = int(CFG.get("capital", 1_000_000))
+          WATCHLIST = CFG["watchlist"]
 
           def round_tick(price):
               if price < 2000:   return int(round(price))
@@ -78,153 +97,4 @@ jobs:
               rets = [math.log(cs[i]/cs[i-1]) for i in range(max(1, len(cs)-20), len(cs))]
               vol20 = round(statistics.stdev(rets) * 100.0, 2) if len(rets) >= 2 else 4.5
               rsi = calc_rsi(cs, 14)
-              return cs[-1], atr, ma5, ma20, ma60, std20, rsi, vol20
-
-          def fetch_naver_live(code):
-              url = f"https://m.stock.naver.com/api/stock/{code}/basic"
-              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-              with urllib.request.urlopen(req, timeout=8) as r:
-                  d = json.loads(r.read().decode("utf-8"))
-              p = int(float(str(d.get("closePrice", "0")).replace(",", "")))
-              ratio = float(str(d.get("fluctuationsRatio", "0")).replace(",", ""))
-              return p, ratio
-
-          def calc_strict_levels(prev_close, p_live, ratio, ma5, ma20, ma60, std20, rsi, atr):
-              anchor = min(prev_close, ma5, ma20)
-              z = (p_live - ma20) / std20 if std20 > 0 else 0.0
-
-              if ratio >= 3.0 or z >= 0.8 or rsi >= 65:
-                  label = "🔥 급등과열(추격금지)"
-                  reason = f"당일 +{ratio:.1f}% 과열 → 기준저점({int(anchor):,}원) 이하 눌림만 대기"
-                  b1 = round_tick(anchor - 0.2 * atr)
-                  b2 = round_tick(anchor - 0.9 * atr)
-              elif ratio <= -3.0 or z <= -1.0 or rsi <= 32:
-                  label = "🧊 급락투매(기회탐색)"
-                  reason = f"당일 {ratio:.1f}% 과매도 → 기준선 아래 분할 진입 검토"
-                  b1 = round_tick(min(anchor, p_live) - 0.2 * atr)
-                  b2 = round_tick(b1 - 0.7 * atr)
-              else:
-                  label = "⚖️ 정상관망"
-                  reason = f"기준저점({int(anchor):,}원) 대비 눌림목 대기"
-                  b1 = round_tick(anchor - 0.1 * atr)
-                  b2 = round_tick(anchor - 0.8 * atr)
-
-              tp1 = round_tick(b1 + 1.1 * atr)
-              tp2 = round_tick(b1 + 1.9 * atr)
-              sl  = round_tick(b2 - 0.8 * atr)
-
-              # 방어장치 1: 미너비니 떨어지는 칼날 경고 (역배열 또는 -5% 투매)
-              falling_knife = (p_live < ma5 and ma5 < ma20) or (ma20 < ma60 and ratio <= -3.0) or (ratio <= -5.0)
-              # 방어장치 2: 엘더 2% 손실제한 안전 수량 (손절 시 최대 2만원 이내)
-              risk_per_share = max(1, b1 - sl)
-              safe_qty = max(1, min(int((CAPITAL * 0.5) // b1), int((CAPITAL * 0.02) // risk_per_share)))
-              defense_tag = f"⚠️ 칼날주의 · 🛡️2%안전 {safe_qty}주" if falling_knife else f"🛡️2%안전 {safe_qty}주(최대손실≤2만)"
-              return label, reason, round(z, 2), b1, b2, tp1, tp2, sl, defense_tag
-
-          def eval_4_gurus(s, p):
-              per = p / s["eps"] if s["eps"] > 0 else 999
-              pbr = p / s["bps"] if s["bps"] > 0 else 99
-              peg = per / s["growth"] if (per < 900 and s["growth"] > 0) else 9.9
-              graham = math.sqrt(22.5 * s["eps"] * s["bps"]) if (s["eps"] > 0 and s["bps"] > 0) else 0
-              mos = ((graham - p) / graham * 100) if graham > 0 else -100
-
-              b = max(10, min(98, 30 + (30 if s["roe"] >= 20 else 22 if s["roe"] >= 15 else 12 if s["roe"] >= 10 else -10 if s["roe"] < 5 else 0) + (22 if s["opm"] >= 20 else 14 if s["opm"] >= 12 else 6 if s["opm"] >= 6 else 0) + (18 if s["debt"] <= 50 else 12 if s["debt"] <= 100 else 4 if s["debt"] <= 150 else -8)))
-              l = max(10, min(98, 35 + (38 if peg <= 0.6 else 28 if peg <= 1.0 else 16 if peg <= 1.5 else -8) + (22 if s["growth"] >= 30 else 14 if s["growth"] >= 15 else 5 if s["growth"] >= 5 else -10)))
-              g = max(10, min(98, 25 + (38 if mos >= 25 else 26 if mos >= 5 else 12 if mos >= -15 else -10) + (22 if per <= 10 else 15 if per <= 15 else 5 if per <= 25 else -8) + (15 if pbr <= 1.5 else 8 if pbr <= 2.2 else -8 if pbr > 4 else 0)))
-              d = max(15, min(96, 45 + (16 if p >= s["ma5"] else 0) + (18 if 32 <= s["rsi"] <= 52 else -15 if s["rsi"] > 70 else 8 if s["rsi"] < 30 else 6) + (12 if p <= s["buy1"] else 6 if p < s["ma20"] else 2)))
-
-              v_avg = round((b + l + g) / 3)
-              verdict = "가치+단기 우수" if (v_avg >= 70 and d >= 70) else ("단기 스윙용(손절필수)" if (d >= 70 and v_avg < 60) else ("우량 저평가" if v_avg >= 70 else "중립(보수분할)"))
-              return f"버핏 {b} · 린치 {l} · 그레이엄 {g} · 단타KR {d} → **{verdict}**"
-
-          def send_discord(title, desc, color):
-              if not WEBHOOK:
-                  return
-              payload = json.dumps({
-                  "username": "KOSPI 방어·4인검증 알리미",
-                  "embeds": [{"title": title, "description": desc, "color": color}],
-              }).encode("utf-8")
-              req = urllib.request.Request(WEBHOOK, data=payload, headers={"Content-Type": "application/json", "User-Agent": "KospiBot/6.0"}, method="POST")
-              with urllib.request.urlopen(req, timeout=8) as r:
-                  print("Discord sent:", r.status)
-
-          stocks = []
-          for w in WATCHLIST:
-              p_live, ratio_live = fetch_naver_live(w["code"])
-              try:
-                  prev_close, atr, ma5, ma20, ma60, std20, rsi, vol20 = fetch_yahoo_tech(w["code"])
-              except Exception:
-                  prev_close, atr, ma5, ma20, ma60, std20, rsi, vol20 = float(p_live), p_live * 0.045, float(p_live), float(p_live), float(p_live), p_live * 0.05, 50.0, 4.5
-              label, reason, z, b1, b2, tp1, tp2, sl, def_tag = calc_strict_levels(prev_close, p_live, ratio_live, ma5, ma20, ma60, std20, rsi, atr)
-              stocks.append({
-                  **w, "price": p_live, "ratio": ratio_live, "atr": int(atr), "ma5": int(ma5), "ma20": int(ma20),
-                  "rsi": rsi, "vol20Pct": vol20, "zScore": z, "anomalyLabel": label, "anomalyReason": reason,
-                  "defenseTag": def_tag, "buy1": b1, "buy2": b2, "tp1": tp1, "tp2": tp2, "sl": sl
-              })
-
-          now_str = datetime.now(KST).strftime("%m/%d %H:%M KST")
-          with open("prices.json", "w", encoding="utf-8") as f:
-              json.dump({"updatedAt": now_str, "stocks": [
-                  {k: s[k] for k in ["name", "code", "price", "ratio", "buy1", "buy2", "tp1", "tp2", "sl", "ma5", "ma20", "rsi", "atr", "vol20Pct", "anomalyLabel", "anomalyReason", "defenseTag"]}
-                  for s in stocks
-              ]}, f, ensure_ascii=False, indent=2)
-
-          def classify(s, p):
-              if not s["holding"]:
-                  if p <= s["buy2"]: return "BUY2", f"🔵 **{s['name']}** `{p:,}원` → **2차 매수({s['buy2']:,}원) 진입!**"
-                  if p <= s["buy1"]: return "BUY1", f"🔵 **{s['name']}** `{p:,}원` → **1차 매수({s['buy1']:,}원) 진입!**"
-                  return "WAIT", ""
-              else:
-                  if p <= s["sl"]:   return "SL",   f"🚨 **{s['name']}** `{p:,}원` → **손절가({s['sl']:,}원) 도달!**"
-                  if p >= s["tp2"]:  return "TP2",  f"🎉 **{s['name']}** `{p:,}원` → **2차 목표가({s['tp2']:,}원) 도달!**"
-                  if p >= s["tp1"]:  return "TP1",  f"🟢 **{s['name']}** `{p:,}원` → **1차 목표가({s['tp1']:,}원) 도달!**"
-                  return "WAIT", ""
-
-          max_loops = 1 if IS_MANUAL else 18
-          last_zone = {}
-          sent_morning = False
-
-          for loop in range(max_loops):
-              now_kst = datetime.now(KST)
-              hm = now_kst.hour * 100 + now_kst.minute
-              if not IS_MANUAL and (hm < 900 or hm > 1532):
-                  break
-
-              alerts, summary = [], []
-              for s in stocks:
-                  try:
-                      p, ratio = fetch_naver_live(s["code"])
-                      s["price"], s["ratio"] = p, ratio
-                  except Exception:
-                      p, ratio = s["price"], s["ratio"]
-                  sign = "+" if ratio >= 0 else ""
-                  guru_line = eval_4_gurus(s, p)
-                  zone, msg = classify(s, p)
-                  if zone != "WAIT" and last_zone.get(s["code"]) != zone:
-                      alerts.append(f"{msg} ({sign}{ratio}% · {s['anomalyLabel']})\n├ 방어: {s['defenseTag']}\n└ 4인: {guru_line}")
-                  last_zone[s["code"]] = zone
-                  summary.append(
-                      f"**{s['name']}** `{p:,}원` ({sign}{ratio}%) · `{s['anomalyLabel']}`\n"
-                      f"├ 타점: 매수 `{s['buy1']:,}`/`{s['buy2']:,}` · 목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`\n"
-                      f"├ 방어: `{s['defenseTag']}`\n"
-                      f"└ 4인검증: {guru_line}"
-                  )
-
-              t_str = now_kst.strftime("%m/%d %H:%M KST")
-              if alerts:
-                  color = 2278750 if any("목표" in a for a in alerts) else (15548997 if any("손절" in a for a in alerts) else 3447003)
-                  send_discord(f"🔔 KOSPI 실시간 신호 ({t_str})", "\n\n".join(alerts), color)
-              elif IS_MANUAL or (not sent_morning and 900 <= hm <= 909):
-                  send_discord(f"📊 방어장치·4인검증 자동 타점표 ({t_str})", "\n\n".join(summary), 3447003)
-                  sent_morning = True
-
-              if loop < max_loops - 1:
-                  time.sleep(30)
-          EOF
-
-      - name: Commit updated prices.json for Mobile Dashboard
-        run: |
-          git config user.name "kospi-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add prices.json
-          git diff --cached --quiet || (git commit -m "chore: sync live prices.json" && git push)
+              return
