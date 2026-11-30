@@ -5,39 +5,60 @@ on:
     - cron: "*/10 0-6 * * 1-5"
   workflow_dispatch:
 
+concurrency:
+  group: kospi-live-watch
+  cancel-in-progress: false
+
 jobs:
   check-kospi:
     runs-on: ubuntu-latest
     steps:
-      - name: Check KOSPI prices and notify Discord
+      - name: Dynamic ATR 30s Live KOSPI Watch
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - << 'EOF'
-          import json, os, urllib.request
+          import json, os, time, urllib.request
           from datetime import datetime, timezone, timedelta
 
           WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "").strip()
           IS_MANUAL = os.environ.get("EVENT_NAME") == "workflow_dispatch"
           KST = timezone(timedelta(hours=9))
-          now_kst = datetime.now(KST)
 
-          # 평일 09:00 ~ 15:35 KST 장중만 자동 실행 (수동 테스트는 언제든 실행)
-          if not IS_MANUAL:
-              hm = now_kst.hour * 100 + now_kst.minute
-              if hm < 900 or hm > 1535:
-                  print("장외 시간 - 종료")
-                  raise SystemExit(0)
-
-          STOCKS = [
-              {"name": "두산에너빌리티", "code": "034020", "buy1": 44500, "buy2": 43200, "tp1": 47500, "tp2": 50000, "sl": 41500},
-              {"name": "한화오션",       "code": "042660", "buy1": 43900, "buy2": 42600, "tp1": 47000, "tp2": 49500, "sl": 40800},
-              {"name": "한미반도체",     "code": "042700", "buy1": 158500, "buy2": 154000, "tp1": 170500, "tp2": 180000, "sl": 147000},
-              {"name": "삼성전자",       "code": "005930", "buy1": 179500, "buy2": 175000, "tp1": 190000, "tp2": 197500, "sl": 170000},
+          WATCHLIST = [
+              {"name": "두산에너빌리티", "code": "034020"},
+              {"name": "한화오션",       "code": "042660"},
+              {"name": "한미반도체",     "code": "042700"},
+              {"name": "삼성전자",       "code": "005930"},
           ]
 
-          def fetch_price(code):
+          def round_tick(price):
+              if price < 2000:   return int(round(price))
+              if price < 5000:   return int(round(price / 5) * 5)
+              if price < 20000:  return int(round(price / 10) * 10)
+              if price < 50000:  return int(round(price / 50) * 50)
+              if price < 200000: return int(round(price / 100) * 100)
+              if price < 500000: return int(round(price / 500) * 500)
+              return int(round(price / 1000) * 1000)
+
+          def fetch_yahoo_atr(code):
+              url = f"https://query1.finance.yahoo.com/v8/finance/chart/{code}.KS?interval=1d&range=2mo"
+              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  d = json.loads(r.read().decode("utf-8"))
+              item = d["chart"]["result"][0]
+              q = item["indicators"]["quote"][0]
+              cs, hs, ls = [], [], []
+              for c, h, l in zip(q.get("close", []), q.get("high", []), q.get("low", [])):
+                  if c and h and l and c > 0:
+                      cs.append(float(c)); hs.append(float(h)); ls.append(float(l))
+              trs = [max(hs[i]-ls[i], abs(hs[i]-cs[i-1]), abs(ls[i]-cs[i-1])) for i in range(1, len(cs))]
+              atr = sum(trs[-14:]) / min(14, len(trs))
+              base = cs[-1]
+              return base, atr
+
+          def fetch_naver_live(code):
               url = f"https://m.stock.naver.com/api/stock/{code}/basic"
               req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
               with urllib.request.urlopen(req, timeout=8) as r:
@@ -48,54 +69,75 @@ jobs:
 
           def send_discord(title, desc, color):
               if not WEBHOOK:
-                  print("DISCORD_WEBHOOK 미설정")
                   return
               payload = json.dumps({
-                  "username": "KOSPI 스윙 알리미",
+                  "username": "KOSPI 자동변동성 알리미",
                   "embeds": [{"title": title, "description": desc, "color": color}],
               }).encode("utf-8")
               req = urllib.request.Request(
                   WEBHOOK, data=payload,
-                  headers={"Content-Type": "application/json", "User-Agent": "KospiBot/1.0"},
+                  headers={"Content-Type": "application/json", "User-Agent": "KospiBot/3.0"},
                   method="POST",
               )
               with urllib.request.urlopen(req, timeout=8) as r:
                   print("Discord sent:", r.status)
 
-          alerts = []
-          summary = []
+          # 1. 오늘 변동성(ATR 14일) 기준으로 매수가·목표가·손절가 자동 산출
+          stocks = []
+          for w in WATCHLIST:
+              try:
+                  base, atr = fetch_yahoo_atr(w["code"])
+              except Exception:
+                  p0, _ = fetch_naver_live(w["code"])
+                  base, atr = float(p0), float(p0) * 0.045
+              stocks.append({
+                  "name": w["name"], "code": w["code"], "atr": int(atr),
+                  "buy1": round_tick(base - 0.5 * atr),
+                  "buy2": round_tick(base - 1.1 * atr),
+                  "tp1":  round_tick(base + 0.9 * atr),
+                  "tp2":  round_tick(base + 1.7 * atr),
+                  "sl":   round_tick(base - 1.7 * atr),
+              })
 
-          for s in STOCKS:
-              p, ratio = fetch_price(s["code"])
-              sign = "+" if float(ratio) >= 0 else ""
-              line = f"**{s['name']}** `{p:,}원` ({sign}{ratio}%)"
-              if p <= s["sl"]:
-                  alerts.append(f"🚨 {line} → **손절가({s['sl']:,}원) 도달!**")
-              elif p <= s["buy2"]:
-                  alerts.append(f"🔵 {line} → **2차 매수({s['buy2']:,}원) 진입 구간!**")
-              elif p <= s["buy1"]:
-                  alerts.append(f"🔵 {line} → **1차 매수({s['buy1']:,}원) 진입 구간!**")
-              elif p >= s["tp2"]:
-                  alerts.append(f"🎉 {line} → **2차 목표가({s['tp2']:,}원) 도달!**")
-              elif p >= s["tp1"]:
-                  alerts.append(f"🟢 {line} → **1차 목표가({s['tp1']:,}원) 도달!**")
-              else:
-                  gap = p - s["buy1"]
-                  summary.append(f"⏳ {line} (1차 매수 {s['buy1']:,}원까지 -{gap:,}원)")
+          def classify(s, p):
+              if p <= s["sl"]:   return "SL",   f"🚨 **{s['name']}** `{p:,}원` → **손절가({s['sl']:,}원) 도달!**"
+              if p <= s["buy2"]: return "BUY2", f"🔵 **{s['name']}** `{p:,}원` → **2차 매수({s['buy2']:,}원) 진입!**"
+              if p <= s["buy1"]: return "BUY1", f"🔵 **{s['name']}** `{p:,}원` → **1차 매수({s['buy1']:,}원) 진입!**"
+              if p >= s["tp2"]:  return "TP2",  f"🎉 **{s['name']}** `{p:,}원` → **2차 목표가({s['tp2']:,}원) 도달!**"
+              if p >= s["tp1"]:  return "TP1",  f"🟢 **{s['name']}** `{p:,}원` → **1차 목표가({s['tp1']:,}원) 도달!**"
+              return "WAIT", ""
 
-          t_str = now_kst.strftime("%m/%d %H:%M KST")
-          if alerts:
-              send_discord(
-                  f"🔔 KOSPI 진입/청산 신호 포착 ({t_str})",
-                  "\n".join(alerts),
-                  2278750 if any("목표" in a for a in alerts) else (15548997 if any("손절" in a for a in alerts) else 3447003),
-              )
-          elif IS_MANUAL:
-              send_discord(
-                  f"✅ 자동 알림 연결 성공! 현재 시황 ({t_str})",
-                  "현재 4종목 모두 관망 구간입니다.\n\n" + "\n".join(summary),
-                  3447003,
-              )
-          else:
-              print("모두 관망 구간 - 알림 생략")
+          max_loops = 1 if IS_MANUAL else 19
+          last_zone = {}
+          sent_morning_brief = False
+
+          for loop in range(max_loops):
+              now_kst = datetime.now(KST)
+              hm = now_kst.hour * 100 + now_kst.minute
+              if not IS_MANUAL and (hm < 900 or hm > 1532):
+                  break
+
+              alerts, summary = [], []
+              for s in stocks:
+                  try:
+                      p, ratio = fetch_naver_live(s["code"])
+                  except Exception:
+                      continue
+                  sign = "+" if float(ratio) >= 0 else ""
+                  zone, msg = classify(s, p)
+                  if zone != "WAIT" and last_zone.get(s["code"]) != zone:
+                      alerts.append(f"{msg} ({sign}{ratio}%)")
+                  last_zone[s["code"]] = zone
+                  summary.append(f"**{s['name']}** `{p:,}원` ({sign}{ratio}%)\n└ 매수 `{s['buy1']:,}`/`{s['buy2']:,}` · 목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`")
+
+              t_str = now_kst.strftime("%m/%d %H:%M KST")
+              if alerts:
+                  color = 2278750 if any("목표" in a for a in alerts) else (15548997 if any("손절" in a for a in alerts) else 3447003)
+                  send_discord(f"🔔 KOSPI 실시간 신호 ({t_str})", "\n".join(alerts), color)
+              elif IS_MANUAL or (not sent_morning_brief and 900 <= hm <= 909):
+                  send_discord(f"📊 오늘의 변동성 자동 타점표 ({t_str})", "\n".join(summary), 3447003)
+                  sent_morning_brief = True
+
+              if loop < max_loops - 1:
+                  time.sleep(30)
           EOF
