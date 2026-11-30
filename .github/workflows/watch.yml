@@ -13,13 +13,13 @@ jobs:
   check-kospi:
     runs-on: ubuntu-latest
     steps:
-      - name: Dynamic ATR 30s Live KOSPI Watch
+      - name: 4-Guru + Dynamic ATR 30s Live KOSPI Watch
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - << 'EOF'
-          import json, os, time, urllib.request
+          import json, math, os, time, urllib.request
           from datetime import datetime, timezone, timedelta
 
           WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "").strip()
@@ -27,10 +27,10 @@ jobs:
           KST = timezone(timedelta(hours=9))
 
           WATCHLIST = [
-              {"name": "두산에너빌리티", "code": "034020"},
-              {"name": "한화오션",       "code": "042660"},
-              {"name": "한미반도체",     "code": "042700"},
-              {"name": "삼성전자",       "code": "005930"},
+              {"name": "두산에너빌리티", "code": "034020", "eps": 1045,  "bps": 12200, "roe": 5.5,  "opm": 6.6,  "debt": 136, "growth": 35},
+              {"name": "한화오션",       "code": "042660", "eps": 5315,  "bps": 22325, "roe": 23.8, "opm": 12.0, "debt": 155, "growth": 45},
+              {"name": "한미반도체",     "code": "042700", "eps": 5430,  "bps": 17500, "roe": 31.0, "opm": 50.2, "debt": 32,  "growth": 34},
+              {"name": "삼성전자",       "code": "005930", "eps": 31887, "bps": 91063, "roe": 35.2, "opm": 28.0, "debt": 26,  "growth": 44},
           ]
 
           def round_tick(price):
@@ -42,21 +42,33 @@ jobs:
               if price < 500000: return int(round(price / 500) * 500)
               return int(round(price / 1000) * 1000)
 
-          def fetch_yahoo_atr(code):
-              url = f"https://query1.finance.yahoo.com/v8/finance/chart/{code}.KS?interval=1d&range=2mo"
+          def calc_rsi(closes, period=14):
+              if len(closes) < period + 1:
+                  return 50.0
+              gains = [max(closes[i] - closes[i-1], 0.0) for i in range(1, len(closes))]
+              losses = [max(closes[i-1] - closes[i], 0.0) for i in range(1, len(closes))]
+              ag, al = sum(gains[:period]) / period, sum(losses[:period]) / period
+              for i in range(period, len(gains)):
+                  ag = (ag * (period - 1) + gains[i]) / period
+                  al = (al * (period - 1) + losses[i]) / period
+              return 100.0 if al == 0 else round(100.0 - 100.0 / (1.0 + ag / al), 1)
+
+          def fetch_yahoo_tech(code):
+              url = f"https://query1.finance.yahoo.com/v8/finance/chart/{code}.KS?interval=1d&range=3mo"
               req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
               with urllib.request.urlopen(req, timeout=10) as r:
                   d = json.loads(r.read().decode("utf-8"))
-              item = d["chart"]["result"][0]
-              q = item["indicators"]["quote"][0]
+              q = d["chart"]["result"][0]["indicators"]["quote"][0]
               cs, hs, ls = [], [], []
               for c, h, l in zip(q.get("close", []), q.get("high", []), q.get("low", [])):
                   if c and h and l and c > 0:
                       cs.append(float(c)); hs.append(float(h)); ls.append(float(l))
               trs = [max(hs[i]-ls[i], abs(hs[i]-cs[i-1]), abs(ls[i]-cs[i-1])) for i in range(1, len(cs))]
               atr = sum(trs[-14:]) / min(14, len(trs))
-              base = cs[-1]
-              return base, atr
+              ma5 = sum(cs[-5:]) / min(5, len(cs))
+              ma20 = sum(cs[-20:]) / min(20, len(cs))
+              rsi = calc_rsi(cs, 14)
+              return cs[-1], atr, ma5, ma20, rsi
 
           def fetch_naver_live(code):
               url = f"https://m.stock.naver.com/api/stock/{code}/basic"
@@ -67,31 +79,67 @@ jobs:
               ratio = d.get("fluctuationsRatio", "0")
               return p, ratio
 
+          def eval_4_gurus(s, p):
+              per = p / s["eps"] if s["eps"] > 0 else 999
+              pbr = p / s["bps"] if s["bps"] > 0 else 99
+              peg = per / s["growth"] if (per < 900 and s["growth"] > 0) else 9.9
+              graham = math.sqrt(22.5 * s["eps"] * s["bps"]) if (s["eps"] > 0 and s["bps"] > 0) else 0
+              mos = ((graham - p) / graham * 100) if graham > 0 else -100
+
+              # 1. 워렌 버핏
+              b = 30 + (30 if s["roe"] >= 20 else 22 if s["roe"] >= 15 else 12 if s["roe"] >= 10 else -10 if s["roe"] < 5 else 0)
+              b += (22 if s["opm"] >= 20 else 14 if s["opm"] >= 12 else 6 if s["opm"] >= 6 else 0)
+              b += (18 if s["debt"] <= 50 else 12 if s["debt"] <= 100 else 4 if s["debt"] <= 150 else -8)
+              b = max(10, min(98, b))
+
+              # 2. 피터 린치
+              l = 35 + (38 if peg <= 0.6 else 28 if peg <= 1.0 else 16 if peg <= 1.5 else -8)
+              l += (22 if s["growth"] >= 30 else 14 if s["growth"] >= 15 else 5 if s["growth"] >= 5 else -10)
+              l = max(10, min(98, l))
+
+              # 3. 벤저민 그레이엄
+              g = 25 + (38 if mos >= 25 else 26 if mos >= 5 else 12 if mos >= -15 else -10)
+              g += (22 if per <= 10 else 15 if per <= 15 else 5 if per <= 25 else -8)
+              g += (15 if pbr <= 1.5 else 8 if pbr <= 2.2 else -8 if pbr > 4 else 0)
+              g = max(10, min(98, g))
+
+              # 4. 데이트레이더 KR
+              d = 45 + (16 if p >= s["ma5"] else 0)
+              d += (18 if 32 <= s["rsi"] <= 52 else -15 if s["rsi"] > 70 else 8 if s["rsi"] < 30 else 6)
+              d += (12 if p <= s["buy1"] else 6 if p < s["ma20"] else 2)
+              d = max(15, min(96, d))
+
+              v_avg = round((b + l + g) / 3)
+              if v_avg >= 70 and d >= 70:   verdict = "가치+단기 모두 우수"
+              elif d >= 70 and v_avg < 60:  verdict = "단기 스윙용 (손절 필수)"
+              elif v_avg >= 70:             verdict = "우량 저평가 (눌림 매수)"
+              else:                         verdict = "중립 (보수적 분할)"
+              return f"버핏 {b} · 린치 {l} · 그레이엄 {g} · 단타KR {d} → **{verdict}**"
+
           def send_discord(title, desc, color):
               if not WEBHOOK:
                   return
               payload = json.dumps({
-                  "username": "KOSPI 자동변동성 알리미",
+                  "username": "KOSPI 4인검증 실시간 알리미",
                   "embeds": [{"title": title, "description": desc, "color": color}],
               }).encode("utf-8")
               req = urllib.request.Request(
                   WEBHOOK, data=payload,
-                  headers={"Content-Type": "application/json", "User-Agent": "KospiBot/3.0"},
+                  headers={"Content-Type": "application/json", "User-Agent": "KospiBot/4.0"},
                   method="POST",
               )
               with urllib.request.urlopen(req, timeout=8) as r:
                   print("Discord sent:", r.status)
 
-          # 1. 오늘 변동성(ATR 14일) 기준으로 매수가·목표가·손절가 자동 산출
           stocks = []
           for w in WATCHLIST:
               try:
-                  base, atr = fetch_yahoo_atr(w["code"])
+                  base, atr, ma5, ma20, rsi = fetch_yahoo_tech(w["code"])
               except Exception:
                   p0, _ = fetch_naver_live(w["code"])
-                  base, atr = float(p0), float(p0) * 0.045
+                  base, atr, ma5, ma20, rsi = float(p0), float(p0) * 0.045, float(p0), float(p0), 50.0
               stocks.append({
-                  "name": w["name"], "code": w["code"], "atr": int(atr),
+                  **w, "atr": int(atr), "ma5": ma5, "ma20": ma20, "rsi": rsi,
                   "buy1": round_tick(base - 0.5 * atr),
                   "buy2": round_tick(base - 1.1 * atr),
                   "tp1":  round_tick(base + 0.9 * atr),
@@ -124,18 +172,23 @@ jobs:
                   except Exception:
                       continue
                   sign = "+" if float(ratio) >= 0 else ""
+                  guru_line = eval_4_gurus(s, p)
                   zone, msg = classify(s, p)
                   if zone != "WAIT" and last_zone.get(s["code"]) != zone:
-                      alerts.append(f"{msg} ({sign}{ratio}%)")
+                      alerts.append(f"{msg} ({sign}{ratio}%)\n└ {guru_line}")
                   last_zone[s["code"]] = zone
-                  summary.append(f"**{s['name']}** `{p:,}원` ({sign}{ratio}%)\n└ 매수 `{s['buy1']:,}`/`{s['buy2']:,}` · 목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`")
+                  summary.append(
+                      f"**{s['name']}** `{p:,}원` ({sign}{ratio}%)\n"
+                      f"├ 타점: 매수 `{s['buy1']:,}`/`{s['buy2']:,}` · 목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`\n"
+                      f"└ 4인검증: {guru_line}"
+                  )
 
               t_str = now_kst.strftime("%m/%d %H:%M KST")
               if alerts:
                   color = 2278750 if any("목표" in a for a in alerts) else (15548997 if any("손절" in a for a in alerts) else 3447003)
-                  send_discord(f"🔔 KOSPI 실시간 신호 ({t_str})", "\n".join(alerts), color)
+                  send_discord(f"🔔 KOSPI 실시간 신호 + 4인 검증 ({t_str})", "\n\n".join(alerts), color)
               elif IS_MANUAL or (not sent_morning_brief and 900 <= hm <= 909):
-                  send_discord(f"📊 오늘의 변동성 자동 타점표 ({t_str})", "\n".join(summary), 3447003)
+                  send_discord(f"📊 오늘의 자동 타점 & 4인 검증표 ({t_str})", "\n\n".join(summary), 3447003)
                   sent_morning_brief = True
 
               if loop < max_loops - 1:
