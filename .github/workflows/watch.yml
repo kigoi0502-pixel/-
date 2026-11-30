@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Anomaly-Aware 4-Guru Watch & Auto-Sync prices.json
+      - name: Strict Value-Anchor 4-Guru Watch & prices.json Sync
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
@@ -31,11 +31,12 @@ jobs:
           IS_MANUAL = os.environ.get("EVENT_NAME") == "workflow_dispatch"
           KST = timezone(timedelta(hours=9))
 
+          # holding: False(미보유 → 매수 진입 알림만) / True(보유 중 → 목표가·손절가 알림 활성)
           WATCHLIST = [
-              {"name": "두산에너빌리티", "code": "034020", "eps": 1045,  "bps": 12200, "roe": 5.5,  "opm": 6.6,  "debt": 136, "growth": 35},
-              {"name": "한화오션",       "code": "042660", "eps": 5315,  "bps": 22325, "roe": 23.8, "opm": 12.0, "debt": 155, "growth": 45},
-              {"name": "한미반도체",     "code": "042700", "eps": 5430,  "bps": 17500, "roe": 31.0, "opm": 50.2, "debt": 32,  "growth": 34},
-              {"name": "삼성전자",       "code": "005930", "eps": 31887, "bps": 91063, "roe": 35.2, "opm": 28.0, "debt": 26,  "growth": 44},
+              {"name": "두산에너빌리티", "code": "034020", "holding": False, "eps": 1045,  "bps": 12200, "roe": 5.5,  "opm": 6.6,  "debt": 136, "growth": 35},
+              {"name": "한화오션",       "code": "042660", "holding": False, "eps": 5315,  "bps": 22325, "roe": 23.8, "opm": 12.0, "debt": 155, "growth": 45},
+              {"name": "한미반도체",     "code": "042700", "holding": False, "eps": 5430,  "bps": 17500, "roe": 31.0, "opm": 50.2, "debt": 32,  "growth": 34},
+              {"name": "삼성전자",       "code": "005930", "holding": False, "eps": 31887, "bps": 91063, "roe": 35.2, "opm": 28.0, "debt": 26,  "growth": 44},
           ]
 
           def round_tick(price):
@@ -87,24 +88,28 @@ jobs:
               ratio = float(str(d.get("fluctuationsRatio", "0")).replace(",", ""))
               return p, ratio
 
-          def calc_anomaly_levels(p, ratio, ma5, ma20, std20, rsi, atr):
-              z = (p - ma20) / std20 if std20 > 0 else 0.0
-              if ratio >= 3.0 or z >= 0.8 or rsi >= 65:
-                  label = "🔥 급등과열"
-                  reason = f"당일 +{ratio:.1f}%·이격Z {z:+.2f} 과열 → 내일 되돌림 대비 깊은 눌림목(5일선 이하)으로 매수가 하향"
-                  b1 = round_tick(min(ma5, p - 1.2 * atr))
-                  b2 = round_tick(b1 - 0.8 * atr)
-              elif ratio <= -3.0 or z <= -1.0 or rsi <= 32:
-                  label = "🧊 급락투매"
-                  reason = f"당일 {ratio:.1f}%·이격Z {z:+.2f} 과매도 이상현상 → 분할 반등 매수 구간"
-                  b1 = round_tick(p - 0.25 * atr)
-                  b2 = round_tick(p - 0.9 * atr)
-              else:
-                  label = "⚖️ 정상균형"
-                  reason = f"이격Z {z:+.2f}·RSI {rsi} 정상 구간 → 5일선/변동성 기반 눌림목 매수"
-                  b1 = round_tick(min(ma5, p - 0.6 * atr) if ma5 < p else (p - 0.6 * atr))
-                  b2 = round_tick(b1 - 0.7 * atr)
+          def calc_strict_levels(prev_close, p_live, ratio, ma5, ma20, std20, rsi, atr):
+              # 핵심 원칙: 오늘 급등한 현재가(p_live)를 절대 따라 올리지 않고, 전일종가·5일선·20일선 중 낮은 기준(anchor)으로 진입가 고정!
+              anchor = min(prev_close, ma5, ma20)
+              z = (p_live - ma20) / std20 if std20 > 0 else 0.0
 
+              if ratio >= 3.0 or z >= 0.8 or rsi >= 65:
+                  label = "🔥 급등과열(추격금지)"
+                  reason = f"당일 +{ratio:.1f}% 과열! 올라간 가격 따라 사지 않고 기준저점({int(anchor):,}원) 이하 눌림만 대기"
+                  b1 = round_tick(anchor - 0.2 * atr)
+                  b2 = round_tick(anchor - 0.9 * atr)
+              elif ratio <= -3.0 or z <= -1.0 or rsi <= 32:
+                  label = "🧊 급락투매(기회탐색)"
+                  reason = f"당일 {ratio:.1f}% 과매도 이상현상! 안전한 기준선 아래 분할 진입 구간"
+                  b1 = round_tick(min(anchor, p_live) - 0.2 * atr)
+                  b2 = round_tick(b1 - 0.7 * atr)
+              else:
+                  label = "⚖️ 정상관망"
+                  reason = f"기준저점({int(anchor):,}원) 대비 눌림목 대기 구간"
+                  b1 = round_tick(anchor - 0.1 * atr)
+                  b2 = round_tick(anchor - 0.8 * atr)
+
+              # 목표가·손절가는 진입가(b1/b2) 기준으로 고정 (1.9:1 손익비)
               tp1 = round_tick(b1 + 1.1 * atr)
               tp2 = round_tick(b1 + 1.9 * atr)
               sl  = round_tick(b2 - 0.8 * atr)
@@ -130,29 +135,27 @@ jobs:
               if not WEBHOOK:
                   return
               payload = json.dumps({
-                  "username": "KOSPI 이상현상·4인검증 알리미",
+                  "username": "KOSPI 4인검증 알리미",
                   "embeds": [{"title": title, "description": desc, "color": color}],
               }).encode("utf-8")
-              req = urllib.request.Request(WEBHOOK, data=payload, headers={"Content-Type": "application/json", "User-Agent": "KospiBot/5.0"}, method="POST")
+              req = urllib.request.Request(WEBHOOK, data=payload, headers={"Content-Type": "application/json", "User-Agent": "KospiBot/5.2"}, method="POST")
               with urllib.request.urlopen(req, timeout=8) as r:
                   print("Discord sent:", r.status)
 
-          # 초기 기술적 지표 + 이상현상 동적 타점 산출
           stocks = []
           for w in WATCHLIST:
               p_live, ratio_live = fetch_naver_live(w["code"])
               try:
-                  base, atr, ma5, ma20, std20, rsi, vol20 = fetch_yahoo_tech(w["code"])
+                  prev_close, atr, ma5, ma20, std20, rsi, vol20 = fetch_yahoo_tech(w["code"])
               except Exception:
-                  base, atr, ma5, ma20, std20, rsi, vol20 = float(p_live), p_live * 0.045, float(p_live), float(p_live), p_live * 0.05, 50.0, 4.5
-              label, reason, z, b1, b2, tp1, tp2, sl = calc_anomaly_levels(p_live, ratio_live, ma5, ma20, std20, rsi, atr)
+                  prev_close, atr, ma5, ma20, std20, rsi, vol20 = float(p_live), p_live * 0.045, float(p_live), float(p_live), p_live * 0.05, 50.0, 4.5
+              label, reason, z, b1, b2, tp1, tp2, sl = calc_strict_levels(prev_close, p_live, ratio_live, ma5, ma20, std20, rsi, atr)
               stocks.append({
                   **w, "price": p_live, "ratio": ratio_live, "atr": int(atr), "ma5": int(ma5), "ma20": int(ma20),
                   "rsi": rsi, "vol20Pct": vol20, "zScore": z, "anomalyLabel": label, "anomalyReason": reason,
                   "buy1": b1, "buy2": b2, "tp1": tp1, "tp2": tp2, "sl": sl
               })
 
-          # 1) 스마트폰 대시보드 자동 갱신용 prices.json 저장
           now_str = datetime.now(KST).strftime("%m/%d %H:%M KST")
           with open("prices.json", "w", encoding="utf-8") as f:
               json.dump({"updatedAt": now_str, "stocks": [
@@ -161,12 +164,16 @@ jobs:
               ]}, f, ensure_ascii=False, indent=2)
 
           def classify(s, p):
-              if p <= s["sl"]:   return "SL",   f"🚨 **{s['name']}** `{p:,}원` → **손절가({s['sl']:,}원) 도달!**"
-              if p <= s["buy2"]: return "BUY2", f"🔵 **{s['name']}** `{p:,}원` → **2차 매수({s['buy2']:,}원) 진입!**"
-              if p <= s["buy1"]: return "BUY1", f"🔵 **{s['name']}** `{p:,}원` → **1차 매수({s['buy1']:,}원) 진입!**"
-              if p >= s["tp2"]:  return "TP2",  f"🎉 **{s['name']}** `{p:,}원` → **2차 목표가({s['tp2']:,}원) 도달!**"
-              if p >= s["tp1"]:  return "TP1",  f"🟢 **{s['name']}** `{p:,}원` → **1차 목표가({s['tp1']:,}원) 도달!**"
-              return "WAIT", ""
+              # 미보유(holding=False)일 때는 오직 매수 진입 알림만 발송! (가짜 목표가/손절가 알림 원천 차단)
+              if not s["holding"]:
+                  if p <= s["buy2"]: return "BUY2", f"🔵 **{s['name']}** `{p:,}원` → **2차 매수({s['buy2']:,}원) 진입 기회!**"
+                  if p <= s["buy1"]: return "BUY1", f"🔵 **{s['name']}** `{p:,}원` → **1차 매수({s['buy1']:,}원) 진입 기회!**"
+                  return "WAIT", ""
+              else:
+                  if p <= s["sl"]:   return "SL",   f"🚨 **{s['name']}** `{p:,}원` → **손절가({s['sl']:,}원) 도달!**"
+                  if p >= s["tp2"]:  return "TP2",  f"🎉 **{s['name']}** `{p:,}원` → **2차 목표가({s['tp2']:,}원) 도달!**"
+                  if p >= s["tp1"]:  return "TP1",  f"🟢 **{s['name']}** `{p:,}원` → **1차 목표가({s['tp1']:,}원) 도달!**"
+                  return "WAIT", ""
 
           max_loops = 1 if IS_MANUAL else 18
           last_zone = {}
@@ -193,16 +200,16 @@ jobs:
                   last_zone[s["code"]] = zone
                   summary.append(
                       f"**{s['name']}** `{p:,}원` ({sign}{ratio}%) · `{s['anomalyLabel']}`\n"
-                      f"├ 동적타점: 매수 `{s['buy1']:,}`/`{s['buy2']:,}` · 목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`\n"
+                      f"├ 안전한 진입대기: 매수 `{s['buy1']:,}`/`{s['buy2']:,}` (목표 `{s['tp1']:,}`/`{s['tp2']:,}` · 손절 `{s['sl']:,}`)\n"
                       f"└ 4인검증: {guru_line}"
                   )
 
               t_str = now_kst.strftime("%m/%d %H:%M KST")
               if alerts:
                   color = 2278750 if any("목표" in a for a in alerts) else (15548997 if any("손절" in a for a in alerts) else 3447003)
-                  send_discord(f"🔔 KOSPI 실시간 신호 ({t_str})", "\n\n".join(alerts), color)
+                  send_discord(f"🔔 KOSPI 진입/청산 신호 ({t_str})", "\n\n".join(alerts), color)
               elif IS_MANUAL or (not sent_morning and 900 <= hm <= 909):
-                  send_discord(f"📊 이상현상 반영 동적 타점표 ({t_str})", "\n\n".join(summary), 3447003)
+                  send_discord(f"📊 안전한 저점 기준 타점 & 4인 검증 ({t_str})", "\n\n".join(summary), 3447003)
                   sent_morning = True
 
               if loop < max_loops - 1:
