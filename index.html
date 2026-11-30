@@ -1563,6 +1563,42 @@
       }
     }
 
+    async function loadGitHubPricesJson() {
+      try {
+        const res = await fetch(`./prices.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return false;
+        const payload = await res.json();
+        if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) return false;
+
+        payload.stocks.forEach((live) => {
+          const target = PRESETS.find((p) => p.ticker.startsWith(live.code) || p.name === live.name);
+          if (target) {
+            target.price = roundTick(live.price);
+            target.buy1 = live.buy1;
+            target.buy2 = live.buy2;
+            target.tp1 = live.tp1;
+            target.tp2 = live.tp2;
+            target.sl = live.sl;
+            target.ma5 = live.ma5;
+            target.ma20 = live.ma20;
+            target.rsi14 = live.rsi14;
+            target.atr14 = live.atr14;
+            if (live.vol20Pct) target.vol = Math.min(9.0, Math.max(1.5, Math.round(live.vol20Pct * 2) / 2));
+            target.vol20Pct = live.vol20Pct || target.vol20Pct;
+            target.foreignFlow = `${live.anomalyLabel || "정상"} (${live.ratio >= 0 ? "+" : ""}${live.ratio}%)`;
+            target.memo = `[${payload.updatedAt} 자동갱신 · ${live.anomalyLabel}] ${live.anomalyReason}`;
+          }
+        });
+
+        document.getElementById("envMode").textContent = `모드: 모바일/웹 자동갱신 연동 (${payload.updatedAt} 기준)`;
+        loadPreset(currentPresetId);
+        renderPaperAccount();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     async function checkLocalServer() {
       if (window.location.protocol === "http:" || window.location.protocol === "https:") {
         try {
@@ -1571,8 +1607,10 @@
             document.getElementById("btnLiveSync").classList.remove("hidden");
             document.getElementById("btnAutoWatch").classList.remove("hidden");
             document.getElementById("envMode").textContent = "모드: PC 로컬 서버 연동 (네이버 실시간 시세 · 30초 자동 감시 가능)";
+            return;
           }
         } catch {}
+        await loadGitHubPricesJson();
       }
     }
 
