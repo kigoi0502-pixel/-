@@ -2,9 +2,9 @@ name: KOSPI Auto Alert
 
 on:
   schedule:
-    - cron: "40 23 * * 0-4"
-    - cron: "*/10 0-6 * * 1-5"
-    - cron: "5 11 * * 1-5"
+    - cron: "17 23 * * 0-4"
+    - cron: "7,17,27,37,47,57 0-6 * * 1-5"
+    - cron: "13 11 * * 1-5"
   workflow_dispatch:
 
 permissions:
