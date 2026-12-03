@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/03 20:30 KST",
+  "updatedAt": "12/03 20:40 KST",
   "lastMorningDate": "2026-12-03",
   "lastCloseDate": "2026-12-03",
   "lastEveningDate": "2026-12-03",
@@ -161,7 +161,7 @@
       "anomalyReason": "기준저점(147,860원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "🛡️2%안전 2주(최대손실≤2만)",
       "orderLabel": "🟢 호가 양호(저점대비 +1.1%·고점대비 -2.0%)",
-      "flowLabel": "🔴 큰손 쌍매도(외인·기관 같이 팜)"
+      "flowLabel": "🟡 외국인만 매수"
     }
   ]
 }
