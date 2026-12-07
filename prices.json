@@ -1,26 +1,121 @@
 {
-  "updatedAt": "12/07 08:58 KST",
+  "updatedAt": "12/07 09:07 KST",
   "lastMorningDate": "2026-12-07",
   "lastCloseDate": "2026-12-04",
   "lastEveningDate": "2026-12-04",
   "sentDate": "2026-12-07",
-  "sentKeys": [],
+  "sentKeys": [
+    "005930_LONG_BUY",
+    "034020_SPIKE",
+    "042660_BREAKOUT",
+    "042660_SPIKE",
+    "064350_BREAKOUT",
+    "064350_SPIKE",
+    "105560_LONG_BUY",
+    "DAILY_TABLE"
+  ],
   "paperTrade": {
     "startCapital": 1000000,
-    "cash": 1000000,
-    "positions": {},
+    "cash": 491624,
+    "positions": {
+      "005930": {
+        "name": "삼성전자",
+        "qty": 1,
+        "avgPrice": 188800,
+        "tp1": 200500,
+        "tp2": 210000,
+        "sl": 181600,
+        "highPrice": 192700,
+        "tp1Done": false,
+        "mode": "long",
+        "buyDate": "2026-12-07"
+      },
+      "105560": {
+        "name": "KB금융",
+        "qty": 1,
+        "avgPrice": 149300,
+        "tp1": 156000,
+        "tp2": 161200,
+        "sl": 143600,
+        "highPrice": 149900,
+        "tp1Done": false,
+        "mode": "long",
+        "buyDate": "2026-12-07"
+      },
+      "042660": {
+        "name": "한화오션",
+        "qty": 2,
+        "avgPrice": 49550,
+        "tp1": 51800,
+        "tp2": 53500,
+        "sl": 47650,
+        "highPrice": 50400,
+        "tp1Done": false,
+        "mode": "swing",
+        "buyDate": "2026-12-07"
+      },
+      "064350": {
+        "name": "현대로템",
+        "qty": 1,
+        "avgPrice": 71100,
+        "tp1": 74300,
+        "tp2": 76800,
+        "sl": 68400,
+        "highPrice": 71800,
+        "tp1Done": false,
+        "mode": "swing",
+        "buyDate": "2026-12-07"
+      }
+    },
     "realizedPnl": 0,
     "wins": 0,
     "losses": 0,
-    "history": []
+    "history": [
+      {
+        "date": "2026-12-07",
+        "action": "BUY",
+        "name": "삼성전자",
+        "qty": 1,
+        "price": 188800,
+        "pnl": 0,
+        "reason": "LONG_BUY"
+      },
+      {
+        "date": "2026-12-07",
+        "action": "BUY",
+        "name": "KB금융",
+        "qty": 1,
+        "price": 149300,
+        "pnl": 0,
+        "reason": "LONG_BUY"
+      },
+      {
+        "date": "2026-12-07",
+        "action": "BUY",
+        "name": "한화오션",
+        "qty": 2,
+        "price": 49550,
+        "pnl": 0,
+        "reason": "BREAKOUT"
+      },
+      {
+        "date": "2026-12-07",
+        "action": "BUY",
+        "name": "현대로템",
+        "qty": 1,
+        "price": 71100,
+        "pnl": 0,
+        "reason": "BREAKOUT"
+      }
+    ]
   },
   "stocks": [
     {
       "name": "한화오션",
       "code": "042660",
       "mode": "swing",
-      "price": 48750,
-      "ratio": 0.0,
+      "price": 50100,
+      "ratio": 2.77,
       "buy1": 45650,
       "buy2": 43700,
       "tp1": 48700,
@@ -36,14 +131,14 @@
       "defenseTag": "🛡️2%안전 4주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🔴 큰손 쌍매도(외인·기관 같이 팜)",
-      "volTag": "💤 거래량 한산(0.1배·가짜움직임 주의)"
+      "volTag": "🔥 거래량 폭발(3.0배·큰돈 유입!)"
     },
     {
       "name": "두산에너빌리티",
       "code": "034020",
       "mode": "swing",
-      "price": 49500,
-      "ratio": 0.0,
+      "price": 50700,
+      "ratio": 2.42,
       "buy1": 44750,
       "buy2": 42500,
       "tp1": 48350,
@@ -51,7 +146,7 @@
       "sl": 39900,
       "ma5": 49640,
       "ma20": 45097,
-      "rsi": 50.0,
+      "rsi": 49.6,
       "atr": 3271,
       "vol20Pct": 5.8,
       "anomalyLabel": "⚖️ 정상관망",
@@ -59,14 +154,14 @@
       "defenseTag": "🛡️2%안전 4주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🔴 큰손 쌍매도(외인·기관 같이 팜)",
-      "volTag": "💤 거래량 한산(0.2배·가짜움직임 주의)"
+      "volTag": "🔥 거래량 폭발(7.7배·큰돈 유입!)"
     },
     {
       "name": "현대로템",
       "code": "064350",
       "mode": "swing",
-      "price": 69300,
-      "ratio": 0.0,
+      "price": 71600,
+      "ratio": 3.32,
       "buy1": 66500,
       "buy2": 63500,
       "tp1": 71300,
@@ -82,14 +177,14 @@
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🟡 기관만 매수",
-      "volTag": "💤 거래량 한산(0.0배·가짜움직임 주의)"
+      "volTag": "🔥 거래량 폭발(2.2배·큰돈 유입!)"
     },
     {
       "name": "기아",
       "code": "000270",
       "mode": "swing",
-      "price": 97900,
-      "ratio": 0.0,
+      "price": 98700,
+      "ratio": 0.82,
       "buy1": 94300,
       "buy2": 91200,
       "tp1": 99100,
@@ -97,7 +192,7 @@
       "sl": 87700,
       "ma5": 98560,
       "ma20": 94705,
-      "rsi": 49.7,
+      "rsi": 49.5,
       "atr": 4332,
       "vol20Pct": 3.05,
       "anomalyLabel": "⚖️ 정상관망",
@@ -105,14 +200,14 @@
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🟡 외국인만 매수",
-      "volTag": "💤 거래량 한산(0.0배·가짜움직임 주의)"
+      "volTag": "✅ 거래량 양호(1.3배)"
     },
     {
       "name": "우리금융지주",
       "code": "316140",
       "mode": "swing",
-      "price": 31500,
-      "ratio": 0.0,
+      "price": 31650,
+      "ratio": 0.48,
       "buy1": 31350,
       "buy2": 30700,
       "tp1": 33150,
@@ -120,7 +215,7 @@
       "sl": 30500,
       "ma5": 31470,
       "ma20": 31572,
-      "rsi": 50.0,
+      "rsi": 49.8,
       "atr": 973,
       "vol20Pct": 1.63,
       "anomalyLabel": "⚖️ 정상관망",
@@ -128,14 +223,14 @@
       "defenseTag": "🛡️2%안전 13주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🟡 기관만 매수",
-      "volTag": "💤 거래량 한산(0.0배·가짜움직임 주의)"
+      "volTag": "💤 거래량 한산(0.7배·가짜움직임 주의)"
     },
     {
       "name": "삼성전자",
       "code": "005930",
       "mode": "long",
-      "price": 188800,
-      "ratio": 0.0,
+      "price": 191700,
+      "ratio": 1.54,
       "buy1": 187600,
       "buy2": 179300,
       "tp1": 200500,
@@ -143,7 +238,7 @@
       "sl": 169800,
       "ma5": 194040,
       "ma20": 191440,
-      "rsi": 44.8,
+      "rsi": 44.6,
       "atr": 11832,
       "vol20Pct": 4.6,
       "anomalyLabel": "⚖️ 정상관망",
@@ -151,14 +246,14 @@
       "defenseTag": "🛡️2%안전 1주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🟡 기관만 매수",
-      "volTag": "💤 거래량 한산(0.1배·가짜움직임 주의)"
+      "volTag": "🔥 거래량 폭발(4.2배·큰돈 유입!)"
     },
     {
       "name": "KB금융",
       "code": "105560",
       "mode": "long",
-      "price": 149300,
-      "ratio": 0.0,
+      "price": 149700,
+      "ratio": 0.27,
       "buy1": 148100,
       "buy2": 144000,
       "tp1": 154500,
@@ -166,7 +261,7 @@
       "sl": 139300,
       "ma5": 148720,
       "ma20": 151245,
-      "rsi": 46.2,
+      "rsi": 46.1,
       "atr": 5850,
       "vol20Pct": 2.57,
       "anomalyLabel": "⚖️ 정상관망",
@@ -174,7 +269,7 @@
       "defenseTag": "🛡️2%안전 2주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🟢 큰손 쌍매수(외인·기관 같이 삼)",
-      "volTag": "💤 거래량 한산(0.0배·가짜움직임 주의)"
+      "volTag": "✅ 거래량 양호(1.1배)"
     }
   ]
 }
