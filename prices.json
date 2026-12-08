@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/09 08:40 KST",
+  "updatedAt": "12/09 08:50 KST",
   "lastMorningDate": "2026-12-09",
   "lastCloseDate": "2026-12-08",
   "lastEveningDate": "2026-12-08",
@@ -273,7 +273,7 @@
       "defenseTag": "🛡️2%안전 1주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외/확인중",
       "flowLabel": "🔴 큰손 쌍매도(외인·기관 같이 팜)",
-      "volTag": "💤 거래량 한산(0.0배·가짜움직임 주의)"
+      "volTag": "💤 거래량 한산(0.1배·가짜움직임 주의)"
     },
     {
       "name": "KB금융",
