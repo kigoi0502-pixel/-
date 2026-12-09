@@ -1,25 +1,10 @@
 {
-  "updatedAt": "12/09 21:45 KST",
-  "lastMorningDate": "2026-12-09",
+  "updatedAt": "12/10 08:01 KST",
+  "lastMorningDate": "2026-12-10",
   "lastCloseDate": "2026-12-09",
   "lastEveningDate": "2026-12-09",
-  "sentDate": "2026-12-09",
-  "sentKeys": [
-    "000270_BOUNCE",
-    "000270_DROP",
-    "005930_DROP",
-    "005930_LONG_BUY",
-    "034020_DROP",
-    "042660_BREAKOUT",
-    "042660_DROP",
-    "064350_BREAKOUT",
-    "064350_DROP",
-    "316140_BOUNCE",
-    "DAILY_TABLE",
-    "PATCH_V8_HELLO",
-    "REC_000100",
-    "REC_035720"
-  ],
+  "sentDate": "2026-12-10",
+  "sentKeys": [],
   "aiCouncilVerified": true,
   "paperTrade": {
     "startCapital": 1000000,
@@ -173,30 +158,30 @@
       "code": "042660",
       "mode": "swing",
       "price": 51700,
-      "ratio": 2.38,
+      "ratio": 0.0,
       "buy1": 50300,
       "buy2": 46350,
-      "tp1": 52900,
+      "tp1": 53000,
       "tp2": 55000,
       "sl": 48400,
       "ma5": 50320,
       "ma20": 46340,
       "rsi": 53.5,
-      "atr": 2932,
+      "atr": 2953,
       "vol20Pct": 4.36,
       "anomalyLabel": "📈 상승추세(현실눌림)",
       "anomalyReason": "상승 추세 → 1차 눌림(50,300원) · 2차 지지선(46,350원)",
       "defenseTag": "🛡️2%안전 5주(최대손실≤2만)",
       "orderLabel": "🔴 고점대비 -1.9% 밀림(추격금지)",
-      "flowLabel": "🔴 당일 큰손 쌍매도",
-      "volTag": "🔥 거래량 폭발(1.7배·큰돈 유입!)"
+      "flowLabel": "🔴 전일 큰손 쌍매도",
+      "volTag": "✅ 거래량 양호(1.0배)"
     },
     {
       "name": "두산에너빌리티",
       "code": "034020",
       "mode": "swing",
       "price": 49650,
-      "ratio": -0.1,
+      "ratio": 0.0,
       "buy1": 45350,
       "buy2": 43000,
       "tp1": 48350,
@@ -211,15 +196,15 @@
       "anomalyReason": "기준저점(45,670원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "🛡️2%안전 6주(최대손실≤2만)",
       "orderLabel": "🟢 호가 양호(저점대비 +3.0%·고점대비 -2.1%)",
-      "flowLabel": "🟡 당일 기관 매수",
-      "volTag": "✅ 거래량 양호(1.1배)"
+      "flowLabel": "🟡 전일 기관 매수",
+      "volTag": "💤 거래량 한산(0.6배·주의)"
     },
     {
       "name": "현대로템",
       "code": "064350",
       "mode": "swing",
       "price": 68700,
-      "ratio": -0.29,
+      "ratio": 0.0,
       "buy1": 66000,
       "buy2": 62900,
       "tp1": 70000,
@@ -234,15 +219,15 @@
       "anomalyReason": "기준저점(66,420원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "🛡️2%안전 4주(최대손실≤2만)",
       "orderLabel": "🔴 고점대비 -3.2% 밀림(추격금지)",
-      "flowLabel": "🟡 당일 외국인 매수",
-      "volTag": "✅ 거래량 양호(0.9배)"
+      "flowLabel": "🟡 전일 외국인 매수",
+      "volTag": "💤 거래량 한산(0.7배·주의)"
     },
     {
       "name": "기아",
       "code": "000270",
       "mode": "swing",
       "price": 98200,
-      "ratio": -2.29,
+      "ratio": 0.0,
       "buy1": 94800,
       "buy2": 91800,
       "tp1": 99100,
@@ -257,15 +242,15 @@
       "anomalyReason": "기준저점(95,245원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
       "orderLabel": "🔴 고점대비 -4.0% 밀림(추격금지)",
-      "flowLabel": "🔴 당일 큰손 쌍매도",
-      "volTag": "✅ 거래량 양호(1.0배)"
+      "flowLabel": "🔴 전일 큰손 쌍매도",
+      "volTag": "💤 거래량 한산(0.8배·주의)"
     },
     {
       "name": "우리금융지주",
       "code": "316140",
       "mode": "swing",
       "price": 33600,
-      "ratio": 1.05,
+      "ratio": 0.0,
       "buy1": 32250,
       "buy2": 31500,
       "tp1": 33700,
@@ -277,11 +262,11 @@
       "atr": 1058,
       "vol20Pct": 1.82,
       "anomalyLabel": "🔥 급등과열(추격금지)",
-      "anomalyReason": "당일 +1.1% 과열 → 추격 금지 · 눌림(32,250원) 대기",
+      "anomalyReason": "당일 +0.0% 과열 → 추격 금지 · 눌림(32,250원) 대기",
       "defenseTag": "🛡️2%안전 9주(최대손실≤2만)",
-      "orderLabel": "🟢 호가 양호(저점대비 +3.5%·고점대비 -0.9%)",
-      "flowLabel": "🟡 당일 기관 매수",
-      "volTag": "✅ 거래량 양호(1.4배)"
+      "orderLabel": "🟢 호가 양호(저점대비 +2.0%·고점대비 -0.9%)",
+      "flowLabel": "🟡 전일 기관 매수",
+      "volTag": "✅ 거래량 양호(1.2배)"
     },
     {
       "name": "유한양행",
@@ -302,16 +287,16 @@
       "anomalyLabel": "⚖️ 정상관망",
       "anomalyReason": "기준저점(78,340원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
-      "orderLabel": "🟢 호가 양호(저점대비 +2.5%·고점대비 -0.6%)",
-      "flowLabel": "🟡 당일 외국인 매수",
-      "volTag": "✅ 거래량 양호(1.3배)"
+      "orderLabel": "🟢 호가 양호(저점대비 +2.5%·고점대비 -0.8%)",
+      "flowLabel": "🟡 전일 외국인 매수",
+      "volTag": "✅ 거래량 양호(1.0배)"
     },
     {
       "name": "삼성전자",
       "code": "005930",
       "mode": "long",
       "price": 182400,
-      "ratio": -2.46,
+      "ratio": 0.0,
       "buy1": 185800,
       "buy2": 177600,
       "tp1": 196300,
@@ -325,16 +310,16 @@
       "anomalyLabel": "⚖️ 정상관망",
       "anomalyReason": "기준저점(187,000원) 대비 눌림목·우량돌파 감시",
       "defenseTag": "⚠️ 칼날주의 · 🛡️2%안전 1주",
-      "orderLabel": "🟠 허매수 주의(매수벽 2.5배인데 하락)",
-      "flowLabel": "🔴 당일 큰손 쌍매도",
-      "volTag": "✅ 거래량 양호(1.0배)"
+      "orderLabel": "🔴 고점대비 -4.9% 밀림(추격금지)",
+      "flowLabel": "🔴 전일 큰손 쌍매도",
+      "volTag": "💤 거래량 한산(0.7배·주의)"
     },
     {
       "name": "KB금융",
       "code": "105560",
       "mode": "long",
       "price": 154800,
-      "ratio": 0.06,
+      "ratio": 0.0,
       "buy1": 152000,
       "buy2": 148400,
       "tp1": 158800,
@@ -349,8 +334,8 @@
       "anomalyReason": "상승 추세 → 1차 눌림(152,000원) · 2차 지지선(148,400원)",
       "defenseTag": "🛡️2%안전 1주(최대손실≤2만)",
       "orderLabel": "🟢 호가 양호(저점대비 +1.8%·고점대비 -0.6%)",
-      "flowLabel": "🟡 당일 외국인 매수",
-      "volTag": "💤 거래량 한산(0.8배·주의)"
+      "flowLabel": "🟡 전일 외국인 매수",
+      "volTag": "💤 거래량 한산(0.7배·주의)"
     }
   ]
 }
