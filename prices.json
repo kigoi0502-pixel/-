@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/11 08:30 KST",
+  "updatedAt": "12/11 08:40 KST",
   "lastMorningDate": "2026-12-11",
   "lastCloseDate": "2026-12-10",
   "lastEveningDate": "2026-12-10",
@@ -320,7 +320,7 @@
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
       "orderLabel": "⚪ 호가 장외",
       "flowLabel": "🟡 전일 외국인 매수 우위",
-      "volTag": "💤 거래량 한산(0.0배·주의)",
+      "volTag": "💤 거래량 한산(0.1배·주의)",
       "sector": "바이오",
       "memo": "폐암신약 렉라자 글로벌 로열티 · 안정적 전통제약 1위"
     },
