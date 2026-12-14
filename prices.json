@@ -1,10 +1,12 @@
 {
-  "updatedAt": "12/15 08:20 KST",
+  "updatedAt": "12/15 08:31 KST",
   "lastMorningDate": "2026-12-15",
   "lastCloseDate": "2026-12-14",
   "lastEveningDate": "2026-12-14",
   "sentDate": "2026-12-15",
-  "sentKeys": [],
+  "sentKeys": [
+    "MORNING_V96_RESEND_2026-12-15"
+  ],
   "aiCouncilVerified": true,
   "aiCouncil3ModelsVerified": true,
   "aiAuditV86Done": true,
@@ -344,7 +346,7 @@
       "defenseTag": "🛡️2%안전 9주(최대손실≤2만)",
       "orderLabel": "⚪ 장 마감(호가 없음)",
       "flowLabel": "🔴 어제 외국인·기관 동시 매도(주의)",
-      "volTag": "💤 거래량 한산(0.0배·주의)",
+      "volTag": "💤 거래량 한산(0.1배·주의)",
       "sector": "금융",
       "memo": "고배당·비은행(증권/보험) 확장 저PBR 금융지주"
     },
