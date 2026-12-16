@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/16 20:01 KST",
+  "updatedAt": "12/16 20:10 KST",
   "lastMorningDate": "2026-12-16",
   "lastCloseDate": "2026-12-16",
   "lastEveningDate": "2026-12-16",
@@ -343,7 +343,7 @@
       "anomalyLabel": "⚖️ 정상관망",
       "anomalyReason": "기준저점(96,370원) 대비 눌림목·반등 감시",
       "defenseTag": "🛡️2%안전 3주(최대손실≤2만)",
-      "orderLabel": "🟠 가짜 매수세 주의 (살 주문은 2.5배 많은데 주가는 하락 중)",
+      "orderLabel": "🟢 호가 양호 (저점 대비 +1.8% · 고점 대비 -2.0%)",
       "flowLabel": "🟡 어제 기관 매수 우위",
       "volTag": "💤 거래량 한산(0.7배·주의)",
       "sector": "자동차",
