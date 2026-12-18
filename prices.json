@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/18 20:40 KST",
+  "updatedAt": "12/18 20:50 KST",
   "lastMorningDate": "2026-12-18",
   "lastCloseDate": "2026-12-18",
   "lastEveningDate": "2026-12-18",
@@ -248,6 +248,27 @@
         "note": "2026-12-15 유한양행(바이오) 칼손절 -3.8%(4일) — 스윙 손실, 유사약세·동일업종 보수검증"
       }
     ],
+    "tradeSamples": [],
+    "learnedParams": {
+      "entryOffsetPct": 0.0,
+      "minVolRatio": 0.9,
+      "maxDropFromHigh": 1.0,
+      "maxEntryRsi": 62.0,
+      "sectorPenalty": {},
+      "sampleCount": 0,
+      "lastTunedDate": "",
+      "lastSummary": ""
+    }
+  },
+  "labPaperTrade": {
+    "startCapital": 1000000,
+    "cash": 1000000,
+    "positions": {},
+    "realizedPnl": 0,
+    "wins": 0,
+    "losses": 0,
+    "history": [],
+    "lessons": [],
     "tradeSamples": [],
     "learnedParams": {
       "entryOffsetPct": 0.0,
