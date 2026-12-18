@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/18 20:30 KST",
+  "updatedAt": "12/18 20:40 KST",
   "lastMorningDate": "2026-12-18",
   "lastCloseDate": "2026-12-18",
   "lastEveningDate": "2026-12-18",
@@ -247,7 +247,18 @@
         "reason": "칼손절",
         "note": "2026-12-15 유한양행(바이오) 칼손절 -3.8%(4일) — 스윙 손실, 유사약세·동일업종 보수검증"
       }
-    ]
+    ],
+    "tradeSamples": [],
+    "learnedParams": {
+      "entryOffsetPct": 0.0,
+      "minVolRatio": 0.9,
+      "maxDropFromHigh": 1.0,
+      "maxEntryRsi": 62.0,
+      "sectorPenalty": {},
+      "sampleCount": 0,
+      "lastTunedDate": "",
+      "lastSummary": ""
+    }
   },
   "stocks": [
     {
@@ -270,7 +281,7 @@
       "anomalyReason": "당일 +5.6% 과열 → 추격 금지 · 눌림(52,800원) 대기",
       "defenseTag": "🛡️2%안전 5주(최대손실≤2만)",
       "orderLabel": "🟢 호가 양호 (저점 대비 +5.6% · 고점 대비 -0.0%)",
-      "flowLabel": "🔴 어제 외국인·기관 동시 매도(주의)",
+      "flowLabel": "🟡 오늘 기관 매수 우위",
       "volTag": "🔥 거래량 폭발(2.7배·큰돈 유입!)",
       "sector": "조선",
       "memo": "고부가 LNG선·특수선(잠수함)·미 해군 MRO 수혜"
