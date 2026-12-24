@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/24 20:30 KST",
+  "updatedAt": "12/24 20:40 KST",
   "lastMorningDate": "2026-12-24",
   "lastCloseDate": "2026-12-24",
   "lastEveningDate": "2026-12-24",
@@ -1685,7 +1685,7 @@
       "anomalyReason": "현 구간 기준 1차 눌림(29,750원) · 2차 지지(29,100원) 감시",
       "defenseTag": "🛡️2%안전 10주(최대손실≤2만)",
       "orderLabel": "🟢 호가 양호 (저점 대비 +0.3% · 고점 대비 -1.0%)",
-      "flowLabel": "🟡 12/23 외국인 매수 우위",
+      "flowLabel": "🟠 오늘 외국인·기관 순매도 우위(주의)",
       "volTag": "💤 거래량 한산(0.4배·주의)",
       "sector": "금융",
       "memo": "고배당·비은행(증권/보험) 확장 저PBR 금융지주"
