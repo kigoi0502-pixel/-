@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/29 20:01 KST",
+  "updatedAt": "12/29 20:10 KST",
   "lastMorningDate": "2026-12-29",
   "lastCloseDate": "2026-12-29",
   "lastEveningDate": "2026-12-29",
@@ -2326,7 +2326,7 @@
       "anomalyLabel": "📉 단기하락(지지확인)",
       "anomalyReason": "단기 약세(-1.3%) → 바닥 지지 확인 후 1차(306,000원) · 2차(298,000원) 대기",
       "defenseTag": "🛡️변동성안전 1주(최대손실≤2만)",
-      "orderLabel": "🟢 호가 양호 (저점 대비 +2.0% · 고점 대비 -1.7%)",
+      "orderLabel": "🟠 가짜 매수세 주의 (살 주문은 2.5배 많은데 주가는 하락 중)",
       "flowLabel": "🟡 12/28 기관 매수 우위",
       "volTag": "✅ 거래량 양호(1.2배)",
       "sector": "지주건설",
